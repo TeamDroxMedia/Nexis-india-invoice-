@@ -1,0 +1,1481 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexis India — Invoice Studio</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- html2canvas & html2pdf.js for 1:1 Unscaled HD PNG & PDF Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+            box-sizing: border-box;
+        }
+        .font-display {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        .font-sign {
+            font-family: 'Great Vibes', cursive;
+        }
+
+        /* Exact A4 Canvas Dimensions (794px x 1123px at 96 DPI) */
+        .a4-sheet {
+            width: 794px;
+            min-height: 1123px;
+            background-color: #faf6f0;
+            color: #0f172a;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Responsive Preview Stage */
+        #previewScaleStage {
+            position: relative;
+            margin: 0 auto;
+            transition: height 0.15s ease;
+        }
+
+        #previewScaleInner {
+            width: 794px;
+            transform-origin: top left;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        /* Lock Screen Shake Animation */
+        @keyframes pinShake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+        .animate-pin-shake {
+            animation: pinShake 0.4s ease-in-out;
+        }
+
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0d0a14;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2c2542;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-[#0d0a14] text-slate-100 min-h-screen flex flex-col overflow-x-hidden">
+
+    <!-- ========================================================= -->
+    <!-- ADMIN PIN LOCK SCREEN OVERLAY (PIN: 86865060)             -->
+    <!-- ========================================================= -->
+    <div id="adminLockScreen" class="fixed inset-0 z-50 bg-[#09070f] flex items-center justify-center p-4 overflow-y-auto transition-opacity duration-300">
+        <!-- Ambient Background Glows -->
+        <div class="fixed -top-24 -left-24 w-80 h-80 rounded-full bg-blue-600/15 blur-3xl pointer-events-none"></div>
+        <div class="fixed -bottom-24 -right-24 w-80 h-80 rounded-full bg-purple-600/20 blur-3xl pointer-events-none"></div>
+
+        <div id="lockCard" class="relative z-10 w-full max-w-sm bg-[#151121]/95 backdrop-blur-xl border border-[#2a2340] rounded-3xl p-6 sm:p-7 shadow-2xl text-center">
+            
+            <!-- Brand Logo -->
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-white p-2 flex items-center justify-center shadow-xl shadow-blue-950/60 border border-slate-200 mb-3.5 overflow-hidden">
+                <img src="88346.png" alt="Nexis India Logo" class="custom-logo-img w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                <svg class="custom-logo-svg hidden w-full h-full" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M18 18H36L72 50V66L34 32V98L18 106V18Z" fill="#0A132C"/>
+                    <path d="M40 50L54 62V80L72 64L82 73L40 106V50Z" fill="#0047FF"/>
+                    <path d="M46 42L92 84L76 92L46 64V42Z" fill="#0A132C"/>
+                    <path d="M62 42L88 18H104V102L88 90V36L62 58V42Z" fill="#0047FF"/>
+                    <path d="M74 34L86 24V72L74 62V34Z" fill="#E11D48"/>
+                    <path d="M46 44L76 70L68 74L46 54V44Z" fill="#E11D48"/>
+                </svg>
+            </div>
+
+            <h1 class="font-display font-extrabold text-xl text-white tracking-wide">NEXIS INDIA</h1>
+            <div class="mt-1.5 mb-5">
+                <span class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-orange-500/15 text-orange-400 border border-orange-500/35">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 11V7a5 5 0 0110 0v4"/>
+                    </svg>
+                    ADMIN ACCESS REQUIRED
+                </span>
+            </div>
+
+            <p class="text-xs text-slate-400 mb-4">Enter 8-Digit Admin Security PIN to unlock Invoice Studio</p>
+
+            <!-- 8-Digit Visual PIN Dots -->
+            <div id="pinDotsContainer" class="flex items-center justify-center gap-2.5 mb-3">
+                <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-[#3a3154] bg-[#1c162b] transition-all duration-150"></span>
+                <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-[#3a3154] bg-[#1c162b] transition-all duration-150"></span>
+                <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-[#3a3154] bg-[#1c162b] transition-all duration-150"></span>
+                <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-[#3a3154] bg-[#1c162b] transition-all duration-150"></span>
+                <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-[#3a3154] bg-[#1c162b] transition-all duration-150"></span>
+                <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-[#3a3154] bg-[#1c162b] transition-all duration-150"></span>
+                <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-[#3a3154] bg-[#1c162b] transition-all duration-150"></span>
+                <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-[#3a3154] bg-[#1c162b] transition-all duration-150"></span>
+            </div>
+
+            <!-- Error Message Slot -->
+            <div class="h-5 mb-3 flex items-center justify-center">
+                <p id="pinErrorMsg" class="hidden text-xs font-bold text-rose-400">Incorrect Admin PIN. Try again.</p>
+            </div>
+
+            <!-- Touch-Friendly Numeric Keypad -->
+            <div class="grid grid-cols-3 gap-2.5 max-w-[270px] mx-auto mb-4">
+                <button type="button" onclick="pressPinDigit('1')" class="h-12 rounded-2xl bg-[#1e192d] hover:bg-[#2a233f] active:scale-95 border border-[#322b4a] font-display font-bold text-lg text-white transition">1</button>
+                <button type="button" onclick="pressPinDigit('2')" class="h-12 rounded-2xl bg-[#1e192d] hover:bg-[#2a233f] active:scale-95 border border-[#322b4a] font-display font-bold text-lg text-white transition">2</button>
+                <button type="button" onclick="pressPinDigit('3')" class="h-12 rounded-2xl bg-[#1e192d] hover:bg-[#2a233f] active:scale-95 border border-[#322b4a] font-display font-bold text-lg text-white transition">3</button>
+                <button type="button" onclick="pressPinDigit('4')" class="h-12 rounded-2xl bg-[#1e192d] hover:bg-[#2a233f] active:scale-95 border border-[#322b4a] font-display font-bold text-lg text-white transition">4</button>
+                <button type="button" onclick="pressPinDigit('5')" class="h-12 rounded-2xl bg-[#1e192d] hover:bg-[#2a233f] active:scale-95 border border-[#322b4a] font-display font-bold text-lg text-white transition">5</button>
+                <button type="button" onclick="pressPinDigit('6')" class="h-12 rounded-2xl bg-[#1e192d] hover:bg-[#2a233f] active:scale-95 border border-[#322b4a] font-display font-bold text-lg text-white transition">6</button>
+                <button type="button" onclick="pressPinDigit('7')" class="h-12 rounded-2xl bg-[#1e192d] hover:bg-[#2a233f] active:scale-95 border border-[#322b4a] font-display font-bold text-lg text-white transition">7</button>
+                <button type="button" onclick="pressPinDigit('8')" class="h-12 rounded-2xl bg-[#1e192d] hover:bg-[#2a233f] active:scale-95 border border-[#322b4a] font-display font-bold text-lg text-white transition">8</button>
+                <button type="button" onclick="pressPinDigit('9')" class="h-12 rounded-2xl bg-[#1e192d] hover:bg-[#2a233f] active:scale-95 border border-[#322b4a] font-display font-bold text-lg text-white transition">9</button>
+                <button type="button" onclick="clearPinInput()" class="h-12 rounded-2xl bg-[#191426] hover:bg-rose-500/15 active:scale-95 border border-[#2f2846] text-xs font-bold uppercase tracking-wider text-rose-300 transition">Clear</button>
+                <button type="button" onclick="pressPinDigit('0')" class="h-12 rounded-2xl bg-[#1e192d] hover:bg-[#2a233f] active:scale-95 border border-[#322b4a] font-display font-bold text-lg text-white transition">0</button>
+                <button type="button" onclick="backspacePinInput()" aria-label="Backspace" class="h-12 rounded-2xl bg-[#191426] hover:bg-[#2a233f] active:scale-95 border border-[#2f2846] text-slate-300 flex items-center justify-center transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z"/>
+                    </svg>
+                </button>
+            </div>
+
+            <button type="button" onclick="verifyPinManual()" class="w-full max-w-[270px] mx-auto py-3 rounded-2xl bg-gradient-to-r from-purple-600 via-fuchsia-600 to-orange-500 hover:brightness-110 text-white font-display font-bold text-sm shadow-lg shadow-purple-950/50 transition">
+                Unlock Studio
+            </button>
+
+            <p class="text-[11px] text-slate-500 mt-4">Authorized Personnel Only &bull; Pradeep Yadav</p>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MAIN STUDIO SHELL (HIDDEN UNTIL PIN UNLOCKED)             -->
+    <!-- ========================================================= -->
+    <div id="studioAppShell" class="hidden flex-col min-h-screen">
+
+        <!-- ===================================================== -->
+        <!-- TOP HEADER BAR                                        -->
+        <!-- ===================================================== -->
+        <header class="bg-[#151121]/95 backdrop-blur border-b border-[#262038] px-3.5 sm:px-6 py-3.5 sticky top-0 z-40">
+            <div class="max-w-[1520px] mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                
+                <!-- Brand Identity with Nexis India Technology Logo -->
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-full bg-white p-1.5 flex items-center justify-center shadow-lg shadow-blue-950/50 shrink-0 border border-slate-200 overflow-hidden">
+                        <img src="88346.png" alt="Nexis India Logo" class="custom-logo-img w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                        <svg class="custom-logo-svg hidden w-full h-full" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M18 18H36L72 50V66L34 32V98L18 106V18Z" fill="#0A132C"/>
+                            <path d="M40 50L54 62V80L72 64L82 73L40 106V50Z" fill="#0047FF"/>
+                            <path d="M46 42L92 84L76 92L46 64V42Z" fill="#0A132C"/>
+                            <path d="M62 42L88 18H104V102L88 90V36L62 58V42Z" fill="#0047FF"/>
+                            <path d="M74 34L86 24V72L74 62V34Z" fill="#E11D48"/>
+                            <path d="M46 44L76 70L68 74L46 54V44Z" fill="#E11D48"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="font-display font-extrabold text-base sm:text-xl text-white tracking-wide">NEXIS INDIA</h1>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-orange-500/15 text-orange-400 border border-orange-500/40">
+                                INVOICE STUDIO
+                            </span>
+                        </div>
+                        <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5">All Currencies &bull; Optional GST &bull; Instant PDF &amp; PNG Export</p>
+                    </div>
+                </div>
+
+                <!-- Controls Row: Mobile Mode Toggle + Action Buttons -->
+                <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2">
+                    
+                    <!-- Mobile/Tablet Mode Toggle (Hidden on Desktop lg+) -->
+                    <div class="inline-flex lg:hidden bg-[#1e192d] p-1 rounded-xl border border-[#302847]">
+                        <button type="button" id="btnModeEdit" onclick="setMobileView('edit')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-purple-600 text-white border border-white/80 shadow-md">
+                            Edit Invoice
+                        </button>
+                        <button type="button" id="btnModePreview" onclick="setMobileView('preview')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white">
+                            Live Preview
+                        </button>
+                    </div>
+
+                    <!-- Lock, Reset, PNG & PDF Buttons -->
+                    <div class="flex items-center flex-wrap gap-1.5 sm:gap-2">
+                        <button type="button" onclick="lockStudio()" title="Lock Studio" class="px-2.5 sm:px-3 py-2 rounded-xl bg-[#1e192d] hover:bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+                            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 11V7a5 5 0 0110 0v4"/>
+                            </svg>
+                            <span>Lock</span>
+                        </button>
+
+                        <button type="button" onclick="openResetModal()" class="px-2.5 sm:px-3 py-2 rounded-xl bg-[#1e192d] hover:bg-[#28223b] border border-[#352d4f] text-slate-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+                            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                            <span>Reset</span>
+                        </button>
+
+                        <button type="button" onclick="exportPNG()" class="px-2.5 sm:px-3 py-2 rounded-xl bg-[#1b1629] hover:bg-orange-500/10 border border-orange-500/70 text-orange-100 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+                            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-orange-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                                <circle cx="8.5" cy="8.5" r="1.5"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 15l-5-5L5 21"/>
+                            </svg>
+                            <span>Download PNG</span>
+                        </button>
+
+                        <button type="button" onclick="exportPDF()" class="px-3 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 via-fuchsia-600 to-orange-500 hover:brightness-110 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-lg shadow-purple-900/40 transition">
+                            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/>
+                            </svg>
+                            <span>Download PDF</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- ===================================================== -->
+        <!-- MAIN RESPONSIVE WORKSPACE (STACKED MOBILE / SPLIT DESKTOP)-->
+        <!-- ===================================================== -->
+        <div class="max-w-[1520px] w-full mx-auto flex-grow grid grid-cols-1 lg:grid-cols-[460px_1fr] xl:grid-cols-[500px_1fr]">
+
+            <!-- ================================================= -->
+            <!-- LEFT PANEL: 4-TAB INVOICE EDITOR                  -->
+            <!-- ================================================= -->
+            <main id="editorPane" class="flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-[#262038] bg-[#0d0a14]">
+                <div class="p-4 sm:p-5 space-y-4">
+
+                    <!-- 4-Step Tab Navigation -->
+                    <nav class="grid grid-cols-4 gap-1.5 sm:gap-2 bg-[#161221] p-1.5 rounded-2xl border border-[#262038]">
+                        <button type="button" id="tabBtn1" onclick="switchStep(1)" class="py-2.5 px-1.5 rounded-xl text-center transition-all bg-gradient-to-br from-purple-600 to-indigo-600 text-white shadow-md shadow-purple-950/50">
+                            <div class="flex justify-center mb-1">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                                </svg>
+                            </div>
+                            <div class="text-[11px] font-bold">1. Items</div>
+                        </button>
+
+                        <button type="button" id="tabBtn2" onclick="switchStep(2)" class="py-2.5 px-1.5 rounded-xl text-center transition-all text-slate-400 hover:text-white hover:bg-[#1f1a30]">
+                            <div class="flex justify-center mb-1">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                                </svg>
+                            </div>
+                            <div class="text-[11px] font-semibold">2. Client</div>
+                        </button>
+
+                        <button type="button" id="tabBtn3" onclick="switchStep(3)" class="py-2.5 px-1.5 rounded-xl text-center transition-all text-slate-400 hover:text-white hover:bg-[#1f1a30]">
+                            <div class="flex justify-center mb-1">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 5L5 19M6.5 6.5h.01M17.5 17.5h.01"/>
+                                </svg>
+                            </div>
+                            <div class="text-[11px] font-semibold">3. GST/Tax</div>
+                        </button>
+
+                        <button type="button" id="tabBtn4" onclick="switchStep(4)" class="py-2.5 px-1.5 rounded-xl text-center transition-all text-slate-400 hover:text-white hover:bg-[#1f1a30]">
+                            <div class="flex justify-center mb-1">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                                </svg>
+                            </div>
+                            <div class="text-[11px] font-semibold">4. Nexis Info</div>
+                        </button>
+                    </nav>
+
+                    <!-- STEP 1: CURRENCY, DISCOUNT & LINE ITEMS -->
+                    <section id="step1" class="space-y-4">
+                        <div class="bg-[#161221] border border-[#262038] rounded-2xl p-4 space-y-3.5">
+                            <div class="flex items-center justify-between">
+                                <h2 class="font-display text-xs font-bold uppercase tracking-wider text-orange-400">
+                                    CURRENCY &amp; DISCOUNT
+                                </h2>
+                                <span id="currencyBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-orange-500/15 text-orange-300 border border-orange-500/30">
+                                    INR (₹)
+                                </span>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Select Currency</label>
+                                    <select id="inCurrency" onchange="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-purple-500">
+                                        <option value="₹|INR (₹)" selected>₹ — Indian Rupee (INR)</option>
+                                        <option value="$|USD ($)">$ — US Dollar (USD)</option>
+                                        <option value="€|EUR (€)">€ — Euro (EUR)</option>
+                                        <option value="£|GBP (£)">£ — British Pound (GBP)</option>
+                                        <option value="AED |AED">AED — UAE Dirham</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Number Format</label>
+                                    <select id="inNumFormat" onchange="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-purple-500">
+                                        <option value="en-IN" selected>Indian (1,00,000.00)</option>
+                                        <option value="en-US">International (100,000.00)</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Discount Type</label>
+                                    <select id="inDiscountType" onchange="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-purple-500">
+                                        <option value="PERCENT" selected>Percentage (%)</option>
+                                        <option value="FIXED">Fixed Amount</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Discount Value</label>
+                                    <input type="number" id="inDiscountVal" value="0" min="0" step="any" oninput="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-purple-500">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-[#161221] border border-[#262038] rounded-2xl p-4 space-y-3.5">
+                            <div class="flex items-center justify-between">
+                                <h2 class="font-display text-xs font-bold uppercase tracking-wider text-orange-400">
+                                    SERVICES &amp; LINE ITEMS
+                                </h2>
+                                <span id="itemCountLabel" class="text-xs font-semibold text-slate-400">0 Items</span>
+                            </div>
+
+                            <button type="button" onclick="addLineItem()" class="w-full py-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:brightness-110 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-purple-950/50 transition">
+                                <span class="text-lg leading-none">+</span>
+                                <span>+ Add Item</span>
+                            </button>
+
+                            <div id="emptyItemsBox" class="border border-dashed border-[#342e4d] rounded-xl p-6 text-center bg-[#120f1c]">
+                                <p class="text-sm font-semibold text-slate-300">No items added yet.</p>
+                                <p class="text-xs text-slate-400 mt-1">Click "+ Add Item" above to add your services or products.</p>
+                            </div>
+
+                            <div id="itemsListContainer" class="space-y-3"></div>
+                        </div>
+                    </section>
+
+                    <!-- STEP 2: CLIENT DETAILS -->
+                    <section id="step2" class="hidden space-y-4">
+                        <div class="bg-[#161221] border border-[#262038] rounded-2xl p-4 space-y-3.5">
+                            <h2 class="font-display text-xs font-bold uppercase tracking-wider text-orange-400">
+                                CLIENT / BILL TO DETAILS
+                            </h2>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Client / Business Name</label>
+                                    <input type="text" id="inClientName" placeholder="Enter client or company name" oninput="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Client Phone</label>
+                                    <input type="text" id="inClientPhone" placeholder="+91 XXXXXXXXXX" oninput="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Client Email</label>
+                                    <input type="email" id="inClientEmail" placeholder="client@company.com" oninput="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Client GSTIN (Optional)</label>
+                                    <input type="text" id="inClientGst" placeholder="Client GST Number" oninput="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Client City / Address</label>
+                                    <input type="text" id="inClientAddr" placeholder="Jaipur, Rajasthan" oninput="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- STEP 3: GST / TAX & INVOICE META -->
+                    <section id="step3" class="hidden space-y-4">
+                        <div class="bg-[#161221] border border-[#262038] rounded-2xl p-4 space-y-3.5">
+                            <h2 class="font-display text-xs font-bold uppercase tracking-wider text-orange-400">
+                                INVOICE NUMBER, STATUS &amp; OPTIONAL GST
+                            </h2>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Invoice Number</label>
+                                    <input type="text" id="inInvNo" value="NX-2026-001" oninput="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Invoice Date</label>
+                                    <input type="date" id="inInvDate" oninput="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Payment Status</label>
+                                    <select id="inPayStatus" onchange="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                                        <option value="UNPAID" selected>Unpaid / Due</option>
+                                        <option value="PAID">Paid in Full</option>
+                                        <option value="PARTIAL">Partially Paid</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Tax Mode</label>
+                                    <select id="inTaxMode" onchange="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                                        <option value="NON_GST" selected>Non-GST Invoice</option>
+                                        <option value="GST">GST Tax Invoice</option>
+                                    </select>
+                                </div>
+
+                                <div id="gstPercentBox" class="hidden sm:col-span-2">
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">GST Rate (%)</label>
+                                    <input type="number" id="inGstRate" value="18" min="0" max="100" step="any" oninput="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- STEP 4: NEXIS INDIA INFO & LOGO -->
+                    <section id="step4" class="hidden space-y-4">
+                        <div class="bg-[#161221] border border-[#262038] rounded-2xl p-4 space-y-3.5">
+                            <h2 class="font-display text-xs font-bold uppercase tracking-wider text-orange-400">
+                                NEXIS INDIA DETAILS &amp; BRAND LOGO
+                            </h2>
+
+                            <!-- Custom Logo Uploader -->
+                            <div class="bg-[#1e192d] border border-[#322b4a] rounded-xl p-3 flex items-center justify-between gap-3">
+                                <div>
+                                    <div class="text-xs font-bold text-white">Company Logo</div>
+                                    <div class="text-[11px] text-slate-400">Nexis India Technology Logo</div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold transition">
+                                        Change Logo
+                                        <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="hidden">
+                                    </label>
+                                    <button type="button" onclick="resetLogo()" class="px-2.5 py-1.5 rounded-lg bg-[#2a233d] hover:bg-[#362d4f] text-slate-300 text-xs font-semibold">
+                                        Default
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Company Name</label>
+                                    <input type="text" id="inCompName" value="NEXIS INDIA" oninput="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Tagline / Subtitle</label>
+                                    <input type="text" id="inCompTag" value="Technology & Business Solutions" oninput="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Phone</label>
+                                    <input type="text" id="inCompPhone" value="+91 9772668686" oninput="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Email</label>
+                                    <input type="text" id="inCompEmail" value="Care@nexisindia.com" oninput="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Working Hours</label>
+                                    <input type="text" id="inCompHours" value="Mon-Sat 10am-7pm" oninput="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">GSTIN Number (Optional)</label>
+                                    <input type="text" id="inCompGst" placeholder="Enter GSTIN when available" oninput="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                                </div>
+
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Office Address</label>
+                                    <input type="text" id="inCompAddr" value="Office No 1, Jai Shree Tower, near Poonam Market, Jaipur" oninput="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Signatory Name</label>
+                                    <input type="text" id="inSignName" value="PRADEEP YADAV" oninput="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Signatory Role</label>
+                                    <input type="text" id="inSignTitle" value="FOUNDER &amp; OWNER" oninput="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                                </div>
+
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Terms &amp; Conditions (Bullet 1)</label>
+                                    <textarea id="inTerm1" rows="2" oninput="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-purple-500">Kindly complete the payment via the shared payment details. If already paid, thank you for your prompt payment!</textarea>
+                                </div>
+
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Terms &amp; Conditions (Bullet 2)</label>
+                                    <textarea id="inTerm2" rows="2" oninput="recalculate()" class="w-full bg-[#1e192d] border border-[#322b4a] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-purple-500">All services and deliverables are processed upon confirmation. Thank you for working with Nexis India.</textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Sticky Bottom Grand Total Bar -->
+                <div class="sticky bottom-0 z-30 bg-[#151121]/95 backdrop-blur border-t border-[#262038] px-4 sm:px-5 py-3.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-semibold text-slate-300">Grand Total:</span>
+                        <span id="stickyGrandTotal" class="font-display font-extrabold text-xl text-orange-400">₹0.00</span>
+                    </div>
+                </div>
+            </main>
+
+            <!-- ================================================= -->
+            <!-- RIGHT PANEL: RESPONSIVE AUTO-SCALED A4 LIVE PREVIEW-->
+            <!-- ================================================= -->
+            <section id="previewPane" class="hidden lg:flex flex-col bg-[#120e1c] min-h-[calc(100vh-76px)]">
+                
+                <!-- Preview Toolbar -->
+                <div class="flex items-center justify-between px-4 py-2.5 bg-[#181326] border-b border-[#262038]">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span class="text-xs font-semibold text-slate-300">Live A4 Print Preview</span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 bg-[#110d1b] p-1 rounded-lg border border-[#2b2440]">
+                        <button type="button" id="btnZoomFit" onclick="setZoomMode('fit')" class="px-2.5 py-1 rounded text-[11px] font-bold bg-purple-600 text-white transition">
+                            Fit Screen
+                        </button>
+                        <button type="button" id="btnZoom100" onclick="setZoomMode('100')" class="px-2.5 py-1 rounded text-[11px] font-semibold text-slate-400 hover:text-white transition">
+                            100%
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Auto-Scaling Scroll Viewport -->
+                <div id="previewScrollContainer" class="flex-grow p-3 sm:p-6 overflow-x-auto flex justify-center items-start">
+                    <div id="previewScaleStage">
+                        <div id="previewScaleInner">
+                            
+                            <!-- ================================= -->
+                            <!-- A4 INVOICE SHEET (794px x 1123px) -->
+                            <!-- ================================= -->
+                            <div id="invoice-sheet" class="a4-sheet">
+
+                                <!-- TOP CONTENT -->
+                                <div>
+                                    <!-- Dark Navy-Obsidian Header Banner -->
+                                    <div class="bg-gradient-to-r from-[#0A132C] via-[#121936] to-[#1d1633] text-white px-12 pt-11 pb-24 relative overflow-hidden">
+                                        <!-- Subtle Brand Glows -->
+                                        <div class="absolute -right-12 -top-12 w-64 h-64 rounded-full bg-[#0047FF]/20 blur-2xl pointer-events-none"></div>
+                                        <div class="absolute right-24 top-8 w-40 h-40 rounded-full bg-[#E11D48]/15 blur-2xl pointer-events-none"></div>
+
+                                        <div class="relative z-10 flex items-center justify-between gap-6">
+                                            <div>
+                                                <h2 id="outInvoiceTitle" class="font-display font-extrabold text-5xl tracking-tight text-white">Invoice</h2>
+                                                <p id="outCompTag" class="text-xs font-semibold text-blue-300 mt-2 tracking-widest uppercase">Technology &amp; Business Solutions</p>
+                                            </div>
+
+                                            <!-- Brand Pill Badge with Crisp White Logo Circle -->
+                                            <div class="inline-flex items-center gap-3.5 bg-white/10 backdrop-blur border border-white/25 rounded-full pl-5 pr-2.5 py-2 shadow-xl">
+                                                <span id="outCompNamePill" class="font-display font-extrabold text-xs tracking-wider uppercase text-white">NEXIS INDIA</span>
+                                                <div class="w-10 h-10 rounded-full bg-white p-1.5 flex items-center justify-center shadow-md shrink-0">
+                                                    <img src="88346.png" alt="Nexis India Logo" class="custom-logo-img w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                                                    <svg class="custom-logo-svg hidden w-full h-full" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                        <path d="M18 18H36L72 50V66L34 32V98L18 106V18Z" fill="#0A132C"/>
+                                                        <path d="M40 50L54 62V80L72 64L82 73L40 106V50Z" fill="#0047FF"/>
+                                                        <path d="M46 42L92 84L76 92L46 64V42Z" fill="#0A132C"/>
+                                                        <path d="M62 42L88 18H104V102L88 90V36L62 58V42Z" fill="#0047FF"/>
+                                                        <path d="M74 34L86 24V72L74 62V34Z" fill="#E11D48"/>
+                                                        <path d="M46 44L76 70L68 74L46 54V44Z" fill="#E11D48"/>
+                                                    </svg>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Floating Warm Orange Invoice-To Card -->
+                                    <div class="px-10 -mt-16 relative z-20">
+                                        <div class="bg-gradient-to-r from-[#f68d3e] to-[#f89e4b] text-[#14121d] rounded-3xl px-8 py-6 shadow-lg flex justify-between items-stretch gap-6">
+                                            
+                                            <!-- Left: Client Info -->
+                                            <div class="flex flex-col justify-between max-w-[62%]">
+                                                <div>
+                                                    <div class="text-xs font-bold uppercase tracking-wider text-[#2d1e12]/80 mb-1">Invoice To</div>
+                                                    <div id="outClientName" class="font-display font-extrabold text-2xl italic text-[#0f172a] leading-snug">
+                                                        Client Name
+                                                    </div>
+                                                    <div id="outClientGstRow" class="hidden text-xs font-bold text-[#1e293b] mt-1">
+                                                        GSTIN: <span id="outClientGst"></span>
+                                                    </div>
+                                                </div>
+
+                                                <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-5 text-xs font-semibold text-[#0f172a]">
+                                                    <div class="flex items-center gap-1.5">
+                                                        <span class="w-5 h-5 rounded-full bg-[#0A132C] text-[#f89e4b] inline-flex items-center justify-center text-[10px] shrink-0">&#9742;</span>
+                                                        <span id="outClientPhone">-</span>
+                                                    </div>
+                                                    <div id="outClientEmailWrap" class="hidden items-center gap-1.5">
+                                                        <span class="w-5 h-5 rounded-full bg-[#0A132C] text-[#f89e4b] inline-flex items-center justify-center text-[10px] shrink-0">&#9993;</span>
+                                                        <span id="outClientEmail">-</span>
+                                                    </div>
+                                                    <div class="flex items-center gap-1.5">
+                                                        <span class="w-5 h-5 rounded-full bg-[#0A132C] text-[#f89e4b] inline-flex items-center justify-center text-[10px] shrink-0">&#9906;</span>
+                                                        <span id="outClientAddr">-</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- Right: Invoice Number, Date, Status & Yellow Total Pill -->
+                                            <div class="text-right flex flex-col justify-between items-end shrink-0">
+                                                <div class="space-y-1.5 text-xs text-[#0f172a]">
+                                                    <div>
+                                                        <div class="font-medium text-[#2d1e12]">No. Invoice:</div>
+                                                        <div id="outInvNo" class="font-extrabold text-sm">NX-2026-001</div>
+                                                    </div>
+                                                    <div>
+                                                        <div class="font-medium text-[#2d1e12]">Date:</div>
+                                                        <div id="outInvDate" class="font-bold">Saturday, December 12, 2026</div>
+                                                    </div>
+                                                    <div>
+                                                        <span id="outStatusBadge" class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#0A132C] text-amber-300">
+                                                            UNPAID
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                                <div class="mt-3 bg-[#facc15] text-[#0A132C] font-display font-extrabold text-lg px-6 py-2 rounded-full shadow-sm border border-amber-300">
+                                                    <span id="outOrangePillTotal">₹0.00</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Line Items Table -->
+                                    <div class="px-10 mt-8">
+                                        <table class="w-full border-collapse">
+                                            <thead>
+                                                <tr class="bg-[#0A132C] text-white text-[11px] font-bold uppercase tracking-wider">
+                                                    <th class="py-3 px-4 text-left rounded-l-lg">ITEM DESCRIPTION</th>
+                                                    <th class="py-3 px-4 text-right w-32">UNIT PRICE</th>
+                                                    <th class="py-3 px-4 text-center w-24">QUANTITY</th>
+                                                    <th class="py-3 px-4 text-right w-32 rounded-r-lg">AMOUNT</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="outTableBody" class="text-xs text-[#0f172a]">
+                                                <!-- Populated dynamically -->
+                                            </tbody>
+                                        </table>
+
+                                        <!-- Summary Row -->
+                                        <div class="flex justify-between items-start gap-6 mt-7 pt-2">
+                                            <!-- Left Asterisks & Tax Status Note -->
+                                            <div class="space-y-1.5 max-w-sm">
+                                                <div class="text-base font-extrabold tracking-widest">
+                                                    <span class="text-[#0047FF]">*</span>
+                                                    <span class="text-[#E11D48]">*</span>
+                                                    <span class="text-[#0A132C]">*</span>
+                                                </div>
+                                                <p id="outTaxNote" class="text-xs font-medium text-slate-600">
+                                                    Non-GST Invoice &bull; Thank you for choosing Nexis India
+                                                </p>
+                                                <p id="outCompGstDisplay" class="hidden text-xs font-extrabold text-[#0A132C]">
+                                                    GSTIN: <span id="outCompGstVal"></span>
+                                                </p>
+                                            </div>
+
+                                            <!-- Right Calculation Pills -->
+                                            <div class="w-64 space-y-2.5">
+                                                <div class="flex items-center justify-between bg-white border border-slate-300 rounded-full px-5 py-2 text-xs font-bold text-slate-800">
+                                                    <span>SUB TOTAL:</span>
+                                                    <span id="outSubTotal">₹0.00</span>
+                                                </div>
+
+                                                <div id="outDiscountPill" class="hidden items-center justify-between bg-white border border-emerald-500 rounded-full px-5 py-2 text-xs font-bold text-emerald-700">
+                                                    <span>DISCOUNT:</span>
+                                                    <span id="outDiscountAmt">-₹0.00</span>
+                                                </div>
+
+                                                <div id="outGstPill" class="hidden items-center justify-between bg-white border border-slate-300 rounded-full px-5 py-2 text-xs font-bold text-slate-800">
+                                                    <span>GST (<span id="outGstPct">18</span>%):</span>
+                                                    <span id="outGstAmt">₹0.00</span>
+                                                </div>
+
+                                                <div class="flex items-center justify-between bg-[#0A132C] text-white rounded-full px-5 py-2.5 text-xs font-extrabold shadow-sm">
+                                                    <span>GRAND TOTAL:</span>
+                                                    <span id="outGrandTotalPill" class="text-[#f89e4b] text-sm">₹0.00</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- BOTTOM FOOTER CARDS & SIGNATURE -->
+                                <div class="px-10 pb-10 pt-8">
+                                    <div class="grid grid-cols-[1.05fr_1.15fr_0.8fr] gap-4 items-end">
+
+                                        <!-- Card 1: TERM & CONDITIONS -->
+                                        <div class="bg-[#f8b179] text-[#0f172a] rounded-2xl p-4">
+                                            <h3 class="font-display font-extrabold text-[11px] uppercase tracking-wider mb-2">
+                                                TERM &amp; CONDITIONS
+                                            </h3>
+                                            <ul class="space-y-2 text-[10.5px] leading-snug font-medium">
+                                                <li class="flex items-start gap-1.5">
+                                                    <span class="font-bold mt-0.5">&#9673;</span>
+                                                    <span id="outTerm1">Kindly complete the payment via the shared payment details. If already paid, thank you for your prompt payment!</span>
+                                                </li>
+                                                <li class="flex items-start gap-1.5">
+                                                    <span class="font-bold mt-0.5">&#9673;</span>
+                                                    <span id="outTerm2">All services and deliverables are processed upon confirmation. Thank you for working with Nexis India.</span>
+                                                </li>
+                                            </ul>
+                                        </div>
+
+                                        <!-- Card 2: FIND US FOR MORE INFORMATION -->
+                                        <div class="bg-[#f6c954] text-[#0f172a] rounded-2xl p-4">
+                                            <h3 class="font-display font-extrabold text-[11px] uppercase tracking-wider mb-2.5">
+                                                FIND US FOR MORE INFORMATION
+                                            </h3>
+                                            <div class="space-y-1.5 text-[10.5px] font-semibold">
+                                                <div class="flex items-center gap-2">
+                                                    <span class="w-4 h-4 rounded-full bg-[#0A132C] text-[#f6c954] inline-flex items-center justify-center text-[9px] shrink-0">&#9742;</span>
+                                                    <span id="outCompPhone">+91 9772668686</span>
+                                                </div>
+                                                <div class="flex items-center gap-2">
+                                                    <span class="w-4 h-4 rounded-full bg-[#0A132C] text-[#f6c954] inline-flex items-center justify-center text-[9px] shrink-0">&#9993;</span>
+                                                    <span id="outCompEmail">Care@nexisindia.com</span>
+                                                </div>
+                                                <div class="flex items-center gap-2">
+                                                    <span class="w-4 h-4 rounded-full bg-[#0A132C] text-[#f6c954] inline-flex items-center justify-center text-[9px] shrink-0">&#9200;</span>
+                                                    <span id="outCompHours">Mon-Sat 10am-7pm</span>
+                                                </div>
+                                                <div class="flex items-start gap-2">
+                                                    <span class="w-4 h-4 rounded-full bg-[#0A132C] text-[#f6c954] inline-flex items-center justify-center text-[9px] shrink-0 mt-0.5">&#9906;</span>
+                                                    <span id="outCompAddr" class="leading-tight">Office No 1, Jai Shree Tower, near Poonam Market, Jaipur</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Column 3: Authorised Signatory -->
+                                        <div class="text-center pb-1">
+                                            <div id="outSignCursive" class="font-sign text-4xl text-[#0A132C] mb-1 leading-none">
+                                                Pradeep Yadav
+                                            </div>
+                                            <div id="outSignBold" class="text-xs font-extrabold text-[#0A132C] mb-2">
+                                                PRADEEP YADAV
+                                            </div>
+                                            <div class="inline-block bg-[#facc15] text-[#0A132C] font-display font-extrabold text-[10px] uppercase tracking-wider px-4 py-1.5 rounded-full">
+                                                <span id="outSignRole">FOUNDER &amp; OWNER</span>
+                                            </div>
+                                        </div>
+
+                                    </div>
+                                </div>
+
+                            </div>
+                            <!-- END A4 INVOICE SHEET -->
+
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <!-- Custom Reset Modal -->
+    <div id="resetModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-[#1b1629] border border-[#322b4a] rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+            <h3 class="font-display text-base font-bold text-white mb-1.5">Reset Invoice?</h3>
+            <p class="text-xs text-slate-300 mb-5 leading-relaxed">
+                This will clear all line items, discount, and client details so you can start a fresh invoice for Nexis India.
+            </p>
+            <div class="flex justify-end gap-2.5">
+                <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-[#27213b] text-slate-200 text-xs font-semibold hover:bg-[#322a4c]">
+                    Cancel
+                </button>
+                <button type="button" onclick="confirmReset()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700">
+                    Yes, Reset
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Toast -->
+    <div id="toastBanner" class="hidden fixed bottom-16 right-4 bg-purple-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-xl z-50">
+        Exporting...
+    </div>
+
+    <script>
+        // =============================================================
+        // 1. ADMIN PIN LOCK SCREEN LOGIC (PIN: 86865060)
+        // =============================================================
+        const ADMIN_PIN = '86865060';
+        const SESSION_KEY = 'nexis_admin_unlocked_v1';
+        let currentPinBuffer = '';
+
+        function isStudioLocked() {
+            const lockOverlay = document.getElementById('adminLockScreen');
+            return lockOverlay && !lockOverlay.classList.contains('hidden');
+        }
+
+        function renderPinDots() {
+            const dots = document.querySelectorAll('#pinDotsContainer .pin-dot');
+            dots.forEach((dot, idx) => {
+                if (idx < currentPinBuffer.length) {
+                    dot.classList.remove('border-[#3a3154]', 'bg-[#1c162b]');
+                    dot.classList.add('border-orange-400', 'bg-orange-400', 'scale-110', 'shadow-md', 'shadow-orange-500/50');
+                } else {
+                    dot.classList.add('border-[#3a3154]', 'bg-[#1c162b]');
+                    dot.classList.remove('border-orange-400', 'bg-orange-400', 'scale-110', 'shadow-md', 'shadow-orange-500/50');
+                }
+            });
+        }
+
+        function pressPinDigit(digit) {
+            if (!isStudioLocked()) return;
+            document.getElementById('pinErrorMsg').classList.add('hidden');
+
+            if (currentPinBuffer.length < 8) {
+                currentPinBuffer += String(digit);
+                renderPinDots();
+
+                if (currentPinBuffer.length === 8) {
+                    setTimeout(evaluateAdminPin, 120);
+                }
+            }
+        }
+
+        function backspacePinInput() {
+            if (!isStudioLocked()) return;
+            document.getElementById('pinErrorMsg').classList.add('hidden');
+            currentPinBuffer = currentPinBuffer.slice(0, -1);
+            renderPinDots();
+        }
+
+        function clearPinInput() {
+            if (!isStudioLocked()) return;
+            document.getElementById('pinErrorMsg').classList.add('hidden');
+            currentPinBuffer = '';
+            renderPinDots();
+        }
+
+        function verifyPinManual() {
+            if (!isStudioLocked()) return;
+            evaluateAdminPin();
+        }
+
+        function evaluateAdminPin() {
+            if (currentPinBuffer === ADMIN_PIN) {
+                try {
+                    sessionStorage.setItem(SESSION_KEY, '1');
+                } catch (e) {}
+                unlockStudio(true);
+            } else {
+                const lockCard = document.getElementById('lockCard');
+                const errMsg = document.getElementById('pinErrorMsg');
+                errMsg.classList.remove('hidden');
+                lockCard.classList.remove('animate-pin-shake');
+                void lockCard.offsetWidth;
+                lockCard.classList.add('animate-pin-shake');
+
+                setTimeout(() => {
+                    currentPinBuffer = '';
+                    renderPinDots();
+                }, 400);
+            }
+        }
+
+        function unlockStudio(animate = true) {
+            const lockScreen = document.getElementById('adminLockScreen');
+            const appShell = document.getElementById('studioAppShell');
+
+            if (animate) {
+                lockScreen.classList.add('opacity-0');
+                setTimeout(() => {
+                    lockScreen.classList.add('hidden');
+                    lockScreen.classList.remove('opacity-0');
+                    appShell.classList.remove('hidden');
+                    appShell.classList.add('flex');
+                    syncResponsiveLayout();
+                }, 260);
+            } else {
+                lockScreen.classList.add('hidden');
+                appShell.classList.remove('hidden');
+                appShell.classList.add('flex');
+                syncResponsiveLayout();
+            }
+        }
+
+        function lockStudio() {
+            try {
+                sessionStorage.removeItem(SESSION_KEY);
+            } catch (e) {}
+            currentPinBuffer = '';
+            renderPinDots();
+            document.getElementById('pinErrorMsg').classList.add('hidden');
+
+            const lockScreen = document.getElementById('adminLockScreen');
+            const appShell = document.getElementById('studioAppShell');
+            appShell.classList.add('hidden');
+            appShell.classList.remove('flex');
+            lockScreen.classList.remove('hidden');
+        }
+
+        // Physical Keyboard Support for PIN Lock Screen
+        document.addEventListener('keydown', (e) => {
+            if (!isStudioLocked()) return;
+            if (e.key >= '0' && e.key <= '9') {
+                e.preventDefault();
+                pressPinDigit(e.key);
+            } else if (e.key === 'Backspace') {
+                e.preventDefault();
+                backspacePinInput();
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                clearPinInput();
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                verifyPinManual();
+            }
+        });
+
+        // =============================================================
+        // 2. NEXIS INDIA INVOICE STUDIO LOGIC
+        // =============================================================
+        let lineItems = [];
+        let zoomMode = 'fit'; // 'fit' or '100'
+        let mobileActiveTab = 'edit'; // 'edit' or 'preview'
+
+        // Read optional ?i= or ?inv= URL parameter
+        try {
+            const urlParams = new URLSearchParams(window.location.search);
+            const paramInv = urlParams.get('i') || urlParams.get('inv');
+            if (paramInv) {
+                document.getElementById('inInvNo').value = paramInv;
+            }
+        } catch (e) {}
+
+        // Set today's date
+        const now = new Date();
+        document.getElementById('inInvDate').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+        // Responsive Mobile View Switcher
+        function setMobileView(view) {
+            mobileActiveTab = view;
+            const editorPane = document.getElementById('editorPane');
+            const previewPane = document.getElementById('previewPane');
+            const btnEdit = document.getElementById('btnModeEdit');
+            const btnPrev = document.getElementById('btnModePreview');
+
+            if (window.innerWidth < 1024) {
+                if (view === 'edit') {
+                    editorPane.classList.remove('hidden');
+                    editorPane.classList.add('flex');
+                    previewPane.classList.add('hidden');
+                    previewPane.classList.remove('flex');
+                    btnEdit.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-purple-600 text-white border border-white/80 shadow-md';
+                    btnPrev.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white';
+                } else {
+                    recalculate();
+                    editorPane.classList.add('hidden');
+                    editorPane.classList.remove('flex');
+                    previewPane.classList.remove('hidden');
+                    previewPane.classList.add('flex');
+                    btnPrev.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-purple-600 text-white border border-white/80 shadow-md';
+                    btnEdit.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white';
+                    requestAnimationFrame(applyPreviewScale);
+                }
+            }
+        }
+
+        function syncResponsiveLayout() {
+            const editorPane = document.getElementById('editorPane');
+            const previewPane = document.getElementById('previewPane');
+            if (window.innerWidth >= 1024) {
+                editorPane.classList.remove('hidden');
+                editorPane.classList.add('flex');
+                previewPane.classList.remove('hidden');
+                previewPane.classList.add('flex');
+            } else {
+                setMobileView(mobileActiveTab);
+            }
+            applyPreviewScale();
+        }
+
+        function setZoomMode(mode) {
+            zoomMode = mode;
+            const btnFit = document.getElementById('btnZoomFit');
+            const btn100 = document.getElementById('btnZoom100');
+            if (mode === 'fit') {
+                btnFit.className = 'px-2.5 py-1 rounded text-[11px] font-bold bg-purple-600 text-white transition';
+                btn100.className = 'px-2.5 py-1 rounded text-[11px] font-semibold text-slate-400 hover:text-white transition';
+            } else {
+                btn100.className = 'px-2.5 py-1 rounded text-[11px] font-bold bg-purple-600 text-white transition';
+                btnFit.className = 'px-2.5 py-1 rounded text-[11px] font-semibold text-slate-400 hover:text-white transition';
+            }
+            applyPreviewScale();
+        }
+
+        function applyPreviewScale() {
+            const container = document.getElementById('previewScrollContainer');
+            const stage = document.getElementById('previewScaleStage');
+            const inner = document.getElementById('previewScaleInner');
+            const sheet = document.getElementById('invoice-sheet');
+
+            if (!container || !stage || !inner || !sheet || container.offsetParent === null) return;
+
+            const style = window.getComputedStyle(container);
+            const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+            const availableWidth = Math.max(260, container.clientWidth - padX);
+            const sheetWidth = 794;
+            const sheetHeight = Math.max(1123, sheet.scrollHeight);
+
+            let scale = 1;
+            if (zoomMode === 'fit') {
+                scale = Math.min(1, availableWidth / sheetWidth);
+            }
+
+            inner.style.transform = `scale(${scale})`;
+            stage.style.width = `${Math.round(sheetWidth * scale)}px`;
+            stage.style.height = `${Math.round(sheetHeight * scale)}px`;
+        }
+
+        const resizeObserver = new ResizeObserver(() => {
+            applyPreviewScale();
+        });
+        resizeObserver.observe(document.getElementById('previewScrollContainer'));
+        window.addEventListener('resize', syncResponsiveLayout);
+
+        // 4-Step Tabs
+        function switchStep(stepNum) {
+            for (let i = 1; i <= 4; i++) {
+                const sec = document.getElementById('step' + i);
+                const btn = document.getElementById('tabBtn' + i);
+                if (i === stepNum) {
+                    sec.classList.remove('hidden');
+                    btn.className = 'py-2.5 px-1.5 rounded-xl text-center transition-all bg-gradient-to-br from-purple-600 to-indigo-600 text-white shadow-md shadow-purple-950/50';
+                } else {
+                    sec.classList.add('hidden');
+                    btn.className = 'py-2.5 px-1.5 rounded-xl text-center transition-all text-slate-400 hover:text-white hover:bg-[#1f1a30]';
+                }
+            }
+        }
+
+        // Custom Logo Upload & Reset
+        function handleLogoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.querySelectorAll('.custom-logo-img').forEach(img => {
+                    img.src = e.target.result;
+                    img.style.display = 'block';
+                });
+                document.querySelectorAll('.custom-logo-svg').forEach(svg => {
+                    svg.style.display = 'none';
+                });
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetLogo() {
+            document.querySelectorAll('.custom-logo-img').forEach(img => {
+                img.src = '88346.png';
+                img.style.display = 'block';
+            });
+            document.querySelectorAll('.custom-logo-svg').forEach(svg => {
+                svg.style.display = 'none';
+            });
+        }
+
+        function escHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function formatMoney(amount, symbol, locale) {
+            return symbol + Number(amount || 0).toLocaleString(locale, {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function addLineItem() {
+            lineItems.push({ name: '', desc: '', price: 0, qty: 1 });
+            renderItemsEditor();
+            recalculate();
+        }
+
+        function removeLineItem(index) {
+            lineItems.splice(index, 1);
+            renderItemsEditor();
+            recalculate();
+        }
+
+        function updateLineItem(index, field, val) {
+            if (field === 'price' || field === 'qty') {
+                lineItems[index][field] = parseFloat(val) || 0;
+            } else {
+                lineItems[index][field] = val;
+            }
+            recalculate();
+        }
+
+        function renderItemsEditor() {
+            const container = document.getElementById('itemsListContainer');
+            const emptyBox = document.getElementById('emptyItemsBox');
+            const countLabel = document.getElementById('itemCountLabel');
+
+            countLabel.textContent = `${lineItems.length} ${lineItems.length === 1 ? 'Item' : 'Items'}`;
+
+            if (lineItems.length === 0) {
+                emptyBox.classList.remove('hidden');
+                container.innerHTML = '';
+                return;
+            }
+
+            emptyBox.classList.add('hidden');
+            container.innerHTML = '';
+
+            lineItems.forEach((item, idx) => {
+                const card = document.createElement('div');
+                card.className = 'bg-[#1e192d] border border-[#322b4a] rounded-xl p-3 space-y-2';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-purple-400">Item #${idx + 1}</span>
+                        <button type="button" onclick="removeLineItem(${idx})" class="text-xs font-semibold text-rose-400 hover:text-rose-300 px-2 py-0.5 rounded bg-rose-500/10 border border-rose-500/30">
+                            Remove
+                        </button>
+                    </div>
+                    <input type="text" placeholder="Service or Product Name" value="${escHtml(item.name)}" oninput="updateLineItem(${idx}, 'name', this.value)" class="w-full bg-[#151121] border border-[#322b4a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500">
+                    <input type="text" placeholder="Short description (optional)" value="${escHtml(item.desc)}" oninput="updateLineItem(${idx}, 'desc', this.value)" class="w-full bg-[#151121] border border-[#322b4a] rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-purple-500">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Unit Price</label>
+                            <input type="number" min="0" step="any" value="${item.price}" oninput="updateLineItem(${idx}, 'price', this.value)" class="w-full bg-[#151121] border border-[#322b4a] rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Quantity</label>
+                            <input type="number" min="1" step="any" value="${item.qty}" oninput="updateLineItem(${idx}, 'qty', this.value)" class="w-full bg-[#151121] border border-[#322b4a] rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function recalculate() {
+            const [curSymbol, curBadge] = document.getElementById('inCurrency').value.split('|');
+            const locale = document.getElementById('inNumFormat').value;
+            document.getElementById('currencyBadge').textContent = curBadge;
+
+            const taxMode = document.getElementById('inTaxMode').value;
+            const gstPercentBox = document.getElementById('gstPercentBox');
+            const outInvoiceTitle = document.getElementById('outInvoiceTitle');
+            if (taxMode === 'GST') {
+                gstPercentBox.classList.remove('hidden');
+                outInvoiceTitle.textContent = 'Tax Invoice';
+            } else {
+                gstPercentBox.classList.add('hidden');
+                outInvoiceTitle.textContent = 'Invoice';
+            }
+
+            // Company Info
+            const compName = document.getElementById('inCompName').value.trim() || 'NEXIS INDIA';
+            const compTag = document.getElementById('inCompTag').value;
+            const compPhone = document.getElementById('inCompPhone').value;
+            const compEmail = document.getElementById('inCompEmail').value;
+            const compHours = document.getElementById('inCompHours').value;
+            const compAddr = document.getElementById('inCompAddr').value;
+            const compGst = document.getElementById('inCompGst').value.trim();
+
+            document.getElementById('outCompNamePill').textContent = compName;
+            document.getElementById('outCompTag').textContent = compTag;
+            document.getElementById('outCompPhone').textContent = compPhone;
+            document.getElementById('outCompEmail').textContent = compEmail;
+            document.getElementById('outCompHours').textContent = compHours;
+            document.getElementById('outCompAddr').textContent = compAddr;
+
+            const compGstDisp = document.getElementById('outCompGstDisplay');
+            if (compGst) {
+                compGstDisp.classList.remove('hidden');
+                document.getElementById('outCompGstVal').textContent = compGst;
+            } else {
+                compGstDisp.classList.add('hidden');
+            }
+
+            // Client Info
+            const cName = document.getElementById('inClientName').value.trim();
+            const cPhone = document.getElementById('inClientPhone').value.trim();
+            const cEmail = document.getElementById('inClientEmail').value.trim();
+            const cAddr = document.getElementById('inClientAddr').value.trim();
+            const cGst = document.getElementById('inClientGst').value.trim();
+
+            document.getElementById('outClientName').textContent = cName || 'Client Name';
+            document.getElementById('outClientPhone').textContent = cPhone || '-';
+            document.getElementById('outClientAddr').textContent = cAddr || '-';
+
+            const emailWrap = document.getElementById('outClientEmailWrap');
+            if (cEmail) {
+                emailWrap.classList.remove('hidden');
+                emailWrap.classList.add('flex');
+                document.getElementById('outClientEmail').textContent = cEmail;
+            } else {
+                emailWrap.classList.add('hidden');
+                emailWrap.classList.remove('flex');
+            }
+
+            const cGstRow = document.getElementById('outClientGstRow');
+            if (cGst) {
+                cGstRow.classList.remove('hidden');
+                document.getElementById('outClientGst').textContent = cGst;
+            } else {
+                cGstRow.classList.add('hidden');
+            }
+
+            // Invoice Meta
+            document.getElementById('outInvNo').textContent = document.getElementById('inInvNo').value.trim() || 'NX-2026-001';
+            const rawDate = document.getElementById('inInvDate').value;
+            if (rawDate) {
+                const dt = new Date(rawDate + 'T00:00:00');
+                document.getElementById('outInvDate').textContent = dt.toLocaleDateString('en-US', {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+            }
+
+            const status = document.getElementById('inPayStatus').value;
+            const badge = document.getElementById('outStatusBadge');
+            badge.textContent = status;
+            if (status === 'PAID') {
+                badge.className = 'inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300';
+            } else if (status === 'PARTIAL') {
+                badge.className = 'inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-950 text-amber-300';
+            } else {
+                badge.className = 'inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#0A132C] text-amber-300';
+            }
+
+            // Items Table
+            const tbody = document.getElementById('outTableBody');
+            tbody.innerHTML = '';
+            let subtotal = 0;
+
+            if (lineItems.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="py-5 px-4 text-center italic text-slate-500 bg-[#efeae1] rounded-b-lg">
+                            No items added yet — click "+ Add Item" in the editor
+                        </td>
+                    </tr>
+                `;
+            } else {
+                lineItems.forEach((item, idx) => {
+                    const rowTotal = (item.price || 0) * (item.qty || 0);
+                    subtotal += rowTotal;
+                    const bgClass = idx % 2 === 1 ? 'bg-[#f3ede3]' : 'bg-transparent';
+                    const tr = document.createElement('tr');
+                    tr.className = `${bgClass} border-b border-slate-200/80`;
+                    tr.innerHTML = `
+                        <td class="py-3 px-4">
+                            <div class="font-bold text-[#0f172a]">${escHtml(item.name || 'Service / Item')}</div>
+                            ${item.desc ? `<div class="text-[11px] text-slate-600 mt-0.5">${escHtml(item.desc)}</div>` : ''}
+                        </td>
+                        <td class="py-3 px-4 text-right font-medium">${formatMoney(item.price, curSymbol, locale)}</td>
+                        <td class="py-3 px-4 text-center font-medium">${item.qty || 0}</td>
+                        <td class="py-3 px-4 text-right font-extrabold">${formatMoney(rowTotal, curSymbol, locale)}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            // Discount & GST
+            const discType = document.getElementById('inDiscountType').value;
+            const discVal = parseFloat(document.getElementById('inDiscountVal').value) || 0;
+            let discountAmt = 0;
+
+            if (discVal > 0) {
+                discountAmt = discType === 'PERCENT' ? (subtotal * discVal) / 100 : discVal;
+                discountAmt = Math.min(subtotal, discountAmt);
+            }
+
+            const taxable = Math.max(0, subtotal - discountAmt);
+            let gstAmt = 0;
+            const gstRate = parseFloat(document.getElementById('inGstRate').value) || 0;
+
+            if (taxMode === 'GST') {
+                gstAmt = (taxable * gstRate) / 100;
+                document.getElementById('outTaxNote').textContent = `GST Invoice (${gstRate}% Tax Included) • Thank you for choosing ${compName}`;
+            } else {
+                document.getElementById('outTaxNote').textContent = `Non-GST Invoice • Thank you for choosing ${compName}`;
+            }
+
+            const grandTotal = taxable + gstAmt;
+
+            document.getElementById('outSubTotal').textContent = formatMoney(subtotal, curSymbol, locale);
+
+            const discPill = document.getElementById('outDiscountPill');
+            if (discountAmt > 0) {
+                discPill.classList.remove('hidden');
+                discPill.classList.add('flex');
+                document.getElementById('outDiscountAmt').textContent = '-' + formatMoney(discountAmt, curSymbol, locale);
+            } else {
+                discPill.classList.add('hidden');
+                discPill.classList.remove('flex');
+            }
+
+            const gstPill = document.getElementById('outGstPill');
+            if (taxMode === 'GST') {
+                gstPill.classList.remove('hidden');
+                gstPill.classList.add('flex');
+                document.getElementById('outGstPct').textContent = gstRate;
+                document.getElementById('outGstAmt').textContent = formatMoney(gstAmt, curSymbol, locale);
+            } else {
+                gstPill.classList.add('hidden');
+                gstPill.classList.remove('flex');
+            }
+
+            const formattedGrand = formatMoney(grandTotal, curSymbol, locale);
+            document.getElementById('outGrandTotalPill').textContent = formattedGrand;
+            document.getElementById('outOrangePillTotal').textContent = formattedGrand;
+            document.getElementById('stickyGrandTotal').textContent = formattedGrand;
+
+            // Terms & Signatory
+            document.getElementById('outTerm1').textContent = document.getElementById('inTerm1').value;
+            document.getElementById('outTerm2').textContent = document.getElementById('inTerm2').value;
+
+            const signName = document.getElementById('inSignName').value.trim() || 'PRADEEP YADAV';
+            document.getElementById('outSignBold').textContent = signName;
+            document.getElementById('outSignCursive').textContent = signName.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+            document.getElementById('outSignRole').textContent = document.getElementById('inSignTitle').value.trim() || 'FOUNDER & OWNER';
+
+            requestAnimationFrame(applyPreviewScale);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toastBanner');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+        }
+
+        function hideToast(delay = 2200) {
+            setTimeout(() => {
+                document.getElementById('toastBanner').classList.add('hidden');
+            }, delay);
+        }
+
+        // 1:1 Unscaled Offscreen Export Helper
+        async function renderUnscaledExport(callback) {
+            recalculate();
+            const originalSheet = document.getElementById('invoice-sheet');
+            const sandbox = document.createElement('div');
+            sandbox.style.position = 'fixed';
+            sandbox.style.left = '-9999px';
+            sandbox.style.top = '0';
+            sandbox.style.width = '794px';
+            sandbox.style.zIndex = '-1';
+
+            const clone = originalSheet.cloneNode(true);
+            clone.style.transform = 'none';
+            clone.style.width = '794px';
+            clone.style.minHeight = '1123px';
+            clone.style.boxShadow = 'none';
+            clone.style.borderRadius = '0';
+
+            sandbox.appendChild(clone);
+            document.body.appendChild(sandbox);
+
+            await new Promise(r => setTimeout(r, 120));
+
+            try {
+                await callback(clone);
+            } finally {
+                document.body.removeChild(sandbox);
+            }
+        }
+
+        async function exportPNG() {
+            showToast('Generating HD PNG...');
+            const invNo = (document.getElementById('inInvNo').value.trim() || 'NX-2026-001').replace(/[^a-zA-Z0-9_-]/g, '_');
+            const client = (document.getElementById('inClientName').value.trim() || 'Client').replace(/[^a-zA-Z0-9_-]/g, '_');
+
+            await renderUnscaledExport(async (clone) => {
+                const canvas = await html2canvas(clone, {
+                    scale: 3,
+                    useCORS: true,
+                    backgroundColor: '#faf6f0'
+                });
+                const link = document.createElement('a');
+                link.download = `NexisIndia_${invNo}_${client}.png`;
+                link.href = canvas.toDataURL('image/png', 1.0);
+                link.click();
+            });
+
+            showToast('HD PNG Downloaded!');
+            hideToast();
+        }
+
+        async function exportPDF() {
+            showToast('Generating HD PDF...');
+            const invNo = (document.getElementById('inInvNo').value.trim() || 'NX-2026-001').replace(/[^a-zA-Z0-9_-]/g, '_');
+            const client = (document.getElementById('inClientName').value.trim() || 'Client').replace(/[^a-zA-Z0-9_-]/g, '_');
+
+            await renderUnscaledExport(async (clone) => {
+                const opt = {
+                    margin: 0,
+                    filename: `NexisIndia_${invNo}_${client}.pdf`,
+                    image: { type: 'jpeg', quality: 1.0 },
+                    html2canvas: { scale: 3, useCORS: true, backgroundColor: '#faf6f0' },
+                    jsPDF: { unit: 'px', format: [794, 1123], orientation: 'portrait' }
+                };
+                await html2pdf().set(opt).from(clone).save();
+            });
+
+            showToast('HD PDF Downloaded!');
+            hideToast();
+        }
+
+        // Reset Modal
+        function openResetModal() {
+            document.getElementById('resetModal').classList.remove('hidden');
+        }
+        function closeResetModal() {
+            document.getElementById('resetModal').classList.add('hidden');
+        }
+        function confirmReset() {
+            lineItems = [];
+            document.getElementById('inDiscountVal').value = 0;
+            document.getElementById('inClientName').value = '';
+            document.getElementById('inClientPhone').value = '';
+            document.getElementById('inClientEmail').value = '';
+            document.getElementById('inClientGst').value = '';
+            document.getElementById('inClientAddr').value = '';
+            renderItemsEditor();
+            recalculate();
+            closeResetModal();
+            showToast('Invoice Reset');
+            hideToast(1500);
+        }
+
+        // Initialize App & Check Session Unlock State
+        renderItemsEditor();
+        recalculate();
+        try {
+            if (sessionStorage.getItem(SESSION_KEY) === '1') {
+                unlockStudio(false);
+            }
+        } catch (e) {}
+    </script>
+</body>
+</html>
+```
